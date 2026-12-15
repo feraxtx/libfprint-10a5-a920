@@ -1,7 +1,7 @@
 /*
  * FPC1022 driver for libfprint
  *
- * Supports FPC USB fingerprint sensors (10a5:a920).
+ * Supports FPC USB fingerprint sensors (10a5:a920, 10a5:a921).
  *
  * Copyright (c) 2026 Sergey Subbotin <ssubbotin@gmail.com>
  *
@@ -34,6 +34,7 @@ G_DEFINE_TYPE (FpiDeviceFpc1022, fpi_device_fpc1022, FP_TYPE_IMAGE_DEVICE);
 
 static const FpIdEntry id_table[] = {
   { .vid = 0x10A5, .pid = 0xA920 },
+  { .vid = 0x10A5, .pid = 0xA921 },
   { .vid = 0,      .pid = 0      },
 };
 
@@ -479,7 +480,11 @@ fpc1022_open_get_state_cb (FpiUsbTransfer *transfer, FpDevice *dev,
 {
   if (error)
     {
-      fpi_ssm_mark_failed (transfer->ssm, error);
+      /* Some variants (e.g. 10a5:a921) stall on GET_STATE; the response
+       * payload is unused, so treat this as non-fatal and continue. */
+      fp_dbg ("GET_STATE failed, ignoring: %s", error->message);
+      g_error_free (error);
+      fpi_ssm_next_state (transfer->ssm);
       return;
     }
 
